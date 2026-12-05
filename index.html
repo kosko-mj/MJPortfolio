@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matthew James — Photography</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Matthew James</h1>
+        <p class="role">Photographer &middot; Editor &middot; Asset Manager</p>
+      </div>
+      <div class="meta">
+        <div class="icon-links" aria-label="Contact and links">
+          <a href="mailto:matt.noir@gmail.com" aria-label="Email Matthew James" title="Email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 6-10 7L2 6" />
+            </svg>
+          </a>
+          <a href="https://github.com/kosko-mj/dam-pipeline" target="_blank" rel="noopener noreferrer" aria-label="DAM Pipeline on GitHub" title="GitHub">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+            </svg>
+          </a>
+          <a href="https://instagram.com/gloomiest" target="_blank" rel="noopener noreferrer" aria-label="Instagram @gloomiest" title="Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+        </div>
+        <span class="location">NYC</span>
+      </div>
+    </header>
+
+    <main id="portfolio">
+      <section class="series">
+        <div class="series-header">
+          <h2>Selected Work</h2>
+        </div>
+        <div class="gallery" id="gallery"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>All photographs shot and edited by Matthew James.</p>
+      <p>&copy; 2026 Matthew James</p>
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" type="button">Close (Esc)</button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" aria-label="Previous image">&lsaquo;</button>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="Next image">&rsaquo;</button>
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
+  <script>
+    const ASSETS_DIR = "assets/";
+    const galleryEl = document.getElementById("gallery");
+    const lightboxEl = document.getElementById("lightbox");
+    const lightboxImgEl = document.getElementById("lightboxImg");
+    const closeBtn = document.getElementById("lightboxClose");
+    const prevBtn = document.getElementById("lightboxPrev");
+    const nextBtn = document.getElementById("lightboxNext");
+
+    let galleryItems = [];
+    let currentIndex = -1;
+
+    function openLightbox(index) {
+      if (!galleryItems.length) return;
+      currentIndex = (index + galleryItems.length) % galleryItems.length;
+      const item = galleryItems[currentIndex];
+      lightboxImgEl.src = item.src;
+      lightboxImgEl.alt = item.alt;
+      lightboxEl.classList.add("open");
+      lightboxEl.setAttribute("aria-hidden", "false");
+    }
+
+    function closeLightbox() {
+      lightboxEl.classList.remove("open");
+      lightboxEl.setAttribute("aria-hidden", "true");
+      lightboxImgEl.src = "";
+      currentIndex = -1;
+    }
+
+    async function loadAssetsGallery() {
+      try {
+        const res = await fetch(ASSETS_DIR);
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+
+        const files = [...doc.querySelectorAll("a")]
+          .map((a) => decodeURIComponent(a.getAttribute("href") || ""))
+          .map((href) => href.split("?")[0].split("/").pop())
+          .filter((name) => /\.(jpe?g|png|webp)$/i.test(name) && !name.startsWith("."));
+
+        const uniqueFiles = [...new Set(files)];
+        galleryItems = [];
+        galleryEl.innerHTML = "";
+
+        uniqueFiles.forEach((filename) => {
+          const src = `${ASSETS_DIR}${filename}`;
+          const alt = filename.replace(/\.[^.]+$/, "");
+          const itemIndex = galleryItems.length;
+          galleryItems.push({ src, alt });
+
+          const card = document.createElement("div");
+          card.className = "frame";
+
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = alt;
+          img.loading = "lazy";
+
+          card.addEventListener("click", () => {
+            openLightbox(itemIndex);
+          });
+
+          card.appendChild(img);
+          galleryEl.appendChild(card);
+        });
+      } catch (err) {
+        console.error("Could not load assets from directory:", err);
+      }
+    }
+
+    closeBtn.addEventListener("click", closeLightbox);
+    prevBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLightbox(currentIndex - 1);
+    });
+    nextBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openLightbox(currentIndex + 1);
+    });
+
+    lightboxEl.addEventListener("click", (e) => {
+      if (e.target === lightboxEl) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!lightboxEl.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowRight") openLightbox(currentIndex + 1);
+      if (e.key === "ArrowLeft") openLightbox(currentIndex - 1);
+    });
+
+    loadAssetsGallery();
+  </script>
+</body>
+</html>
